@@ -50,7 +50,9 @@ defaults:
 
 jobs:
   pr-analytics:
-    runs-on: ubuntu-latest
+    # generic-small: 1Password CI vault is available on HA self-hosted runners.
+    # Merge only after the repo is on housinganywhere with Actions enabled.
+    runs-on: generic-small
     timeout-minutes: 60
     concurrency:
       group: pr-analytics-${{ github.repository }}
@@ -429,10 +431,18 @@ jobs:
           (cd "${npm_install_cwd}" && npm install --no-save googleapis@173.0.0 --ignore-scripts --registry=https://registry.npmjs.org/)
           echo "node_modules_path=${npm_install_cwd}/node_modules" >> "${GITHUB_OUTPUT}"
 
+      # HA standard: Sheets credentials live in 1Password CI, not a GitHub org secret.
+      # Item/field: op://ci/TEAM_ORANGE/TO_GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY
+      - name: 'Load Google Sheets credentials from 1Password'
+        uses: 1password/load-secrets-action@92467eb28f72e8255933372f1e0707c567ce2259
+        with:
+          export-env: true
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: op://ci/TEAM_ORANGE/TO_GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY
+
       - name: 'Sync Data to Google Sheets'
         id: sync_sheets
         env:
-          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           GOOGLE_SHEET_ID: ${{ steps.set_defaults.outputs.google_sheet_id }}
           APPEND: ${{ steps.set_defaults.outputs.append }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
