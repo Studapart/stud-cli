@@ -143,3 +143,28 @@ test('pr-analytics workflow does not reference coverage, changelog, or gemini pa
     assert.doesNotMatch(yaml, pattern, `workflow must not match ${pattern}`);
   }
 });
+
+test('only pr-analytics workflow pins Node.js and selects the 26 major line', () => {
+  const workflowsDir = path.join(__dirname, '..', 'workflows');
+  const workflowFiles = fs.readdirSync(workflowsDir).filter((file) => file.endsWith('.yml')).sort();
+  const nodeVersionPins = [];
+
+  for (const file of workflowFiles) {
+    const content = fs.readFileSync(path.join(workflowsDir, file), 'utf8');
+    const matches = content.match(/^\s*node-version:\s*.+$/gm) || [];
+    for (const match of matches) {
+      nodeVersionPins.push({ file, line: match.trim() });
+    }
+  }
+
+  assert.deepEqual(nodeVersionPins, [
+    { file: 'pr-analytics.yml', line: "node-version: '26'" },
+  ]);
+
+  const yaml = readWorkflow();
+  assert.match(yaml, /uses:\s*actions\/setup-node@v6/);
+  assert.match(yaml, /package-manager-cache:\s*false/);
+  assert.match(yaml, /run:\s*node --version\b/);
+  assert.doesNotMatch(yaml, /node-version:\s*'24'/);
+  assert.doesNotMatch(yaml, /check-latest:/);
+});

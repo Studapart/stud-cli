@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **PR analytics workflow uses Node.js 26 (SCI-241):** `.github/workflows/pr-analytics.yml` installs the Node.js 26 line on `actions/setup-node@v6` and logs `node --version` before installing `googleapis@173.0.0` and syncing Google Sheets. Other workflows stay unchanged.
+
 ## [5.1.1] - 2026-11-19
 
 ### Fixed
