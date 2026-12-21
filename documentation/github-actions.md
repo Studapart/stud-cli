@@ -251,7 +251,7 @@ This repository does not run a dedicated GitHub Action metadata linter in CI. Ma
 For non-Action installs, you can skip the interactive configuration prompt with **`--skip-init`** (without relying on **`--force`** only for that behavior):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --skip-init
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --skip-init
 ```
 
 Use **`--force --skip-init`** when you want a non-interactive reinstall/update as well.

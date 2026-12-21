@@ -19,13 +19,13 @@ jobs:
     name: Jira label sync
     if: >-
       ${{ github.event.pull_request.head.repo.fork == false }}
-    runs-on: ubuntu-latest
+    runs-on: generic-small
     permissions:
       contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Gate on Jira secrets
         id: gate

@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup-stud.sh - Install or reinstall stud-cli from the latest GitHub release.
-# Usage: curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash
 #        curl -fsSL ... | bash -s -- --phar
 #        curl -fsSL ... | bash -s -- --portable
 #        curl -fsSL ... | bash -s -- --force
@@ -47,8 +47,8 @@ for arg in "$@"; do
     esac
 done
 
-REPO_URL="https://github.com/Studapart/stud-cli"
-API_LATEST="https://api.github.com/repos/Studapart/stud-cli/releases/latest"
+REPO_URL="https://github.com/housinganywhere/stud-cli"
+API_LATEST="https://api.github.com/repos/housinganywhere/stud-cli/releases/latest"
 STUD_BIN="${INSTALL_DIR}/stud"
 
 # Strip carriage returns so URLs are valid when script has CRLF line endings (e.g. on macOS)

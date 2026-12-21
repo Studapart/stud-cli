@@ -3,7 +3,7 @@
 PHAR is the recommended `stud-cli` installation mode.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --phar
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --phar
 ```
 
 Omitting `--phar` does the same thing.
@@ -48,5 +48,5 @@ Portable installs use the same symlink switch. Each update installs a complete p
 Use `--skip-init` when the installer runs in CI or a script:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --phar --skip-init
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --phar --skip-init
 ```

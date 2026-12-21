@@ -3,7 +3,7 @@
 $composerJson = json_decode(file_get_contents(__DIR__ . '/../composer.json'), true);
 
 $config = [
-    'repo_slug' => $composerJson['name'],
+    'repo_slug' => 'housinganywhere/stud-cli',
     'description' => $composerJson['description'],
     'version' => $composerJson['version'],
 ];

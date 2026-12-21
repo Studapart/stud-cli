@@ -3,7 +3,7 @@
 PHAR is the recommended install path for macOS until portable artifacts have broader validation.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash
 ```
 
 The installer uses `~/.local/bin/stud` and updates your shell configuration when `~/.local/bin` is not already on `PATH`.
@@ -40,7 +40,7 @@ If you use bash, use `~/.bashrc` or `~/.profile` depending on your local setup.
 Apple Silicon macOS can use the `darwin-arm64` portable artifact:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --portable
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --portable
 ```
 
 The portable artifact is currently unsigned and unnotarized. After checksum verification, local macOS policy may still require you to approve the binary in System Settings or remove quarantine metadata:

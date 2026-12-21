@@ -15,134 +15,138 @@ permissions:
   contents: write
 
 jobs:
-  build-phar:
-    runs-on: ubuntu-latest
+  build-linux:
+    runs-on: generic-small
     outputs:
       app-version: ${{ steps.version.outputs.app-version }}
-      phar-filename: ${{ steps.version.outputs.phar-filename }}
+      release-tag: ${{ steps.version.outputs.release-tag }}
     steps:
       - name: Checkout
-        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup PHP with tools
-        uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc
-        env:
-          update: true
-        with:
-          php-version: '8.5'
-          tools: box
-
-      - name: Require PHP 8.5.12 or newer
-        run: php scripts/check-php-floor.php
+      - name: Install the PHP release toolchain
+        run: |
+          toolchain="$(scripts/install-release-toolchain.sh linux-amd64 "$RUNNER_TEMP/stud-toolchain")"
+          echo "$toolchain" >> "$GITHUB_PATH"
 
       - name: Get app name and version
         id: version
         run: |
           APP_NAME="stud"
-          echo "APP_NAME=${APP_NAME}" >> $GITHUB_ENV
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+          echo "APP_NAME=${APP_NAME}" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             APP_VERSION="${{ github.event.inputs.version }}"
+            RELEASE_TAG="dry-run-${GITHUB_RUN_ID}"
           else
             APP_VERSION=$(php -r "echo json_decode(file_get_contents('composer.json'), true)['version'];")
+            RELEASE_TAG="${GITHUB_REF_NAME}"
           fi
-          echo "APP_VERSION=${APP_VERSION}" >> $GITHUB_ENV
+          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
           PHAR_FILENAME="${APP_NAME}-${APP_VERSION}.phar"
-          echo "PHAR_FILENAME=${PHAR_FILENAME}" >> $GITHUB_ENV
-          echo "app-version=${APP_VERSION}" >> $GITHUB_OUTPUT
-          echo "phar-filename=${PHAR_FILENAME}" >> $GITHUB_OUTPUT
+          echo "PHAR_FILENAME=${PHAR_FILENAME}" >> "$GITHUB_ENV"
+          echo "app-version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release-tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Build PHAR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/build-phar --version "${{ env.APP_VERSION }}" --output "${{ env.PHAR_FILENAME }}"
 
-      - name: Upload PHAR artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: phar
-          path: ${{ env.PHAR_FILENAME }}
-          retention-days: 1
-
-  build-portable:
-    runs-on: ${{ matrix.runner }}
-    needs: build-phar
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-amd64
-            runner: ubuntu-latest
-          - platform: darwin-arm64
-            runner: macos-15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-
-      - name: Download PHAR artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: phar
-          path: dist/phar
-
-      - name: Build portable artifact
+      - name: Build linux portable artifact
         run: |
-          mkdir -p dist/runtime dist/portable dist/artifacts
-          RUNTIME_PATH=$(scripts/download-portable-runtime \
-            --platform "${{ matrix.platform }}" \
-            --output "dist/runtime/${{ matrix.platform }}")
+          mkdir -p dist/runtime dist/portable dist/release
+          RUNTIME_PATH=$(scripts/download-portable-runtime --platform linux-amd64 --output dist/runtime/linux-amd64)
           "$RUNTIME_PATH" scripts/check-php-floor.php
-          PORTABLE_NAME="stud-portable-${{ needs.build-phar.outputs.app-version }}-${{ matrix.platform }}"
+          PORTABLE_NAME="stud-portable-${{ env.APP_VERSION }}-linux-amd64"
           scripts/build-portable \
-            --platform "${{ matrix.platform }}" \
-            --phar "dist/phar/${{ needs.build-phar.outputs.phar-filename }}" \
+            --platform linux-amd64 \
+            --phar "${{ env.PHAR_FILENAME }}" \
             --runtime "$RUNTIME_PATH" \
             --output dist/portable \
             --name "$PORTABLE_NAME"
-          scripts/smoke-portable --binary "dist/portable/${PORTABLE_NAME}/stud" --platform "${{ matrix.platform }}"
-          tar -C dist/portable -czf "dist/artifacts/${PORTABLE_NAME}.tar.gz" "$PORTABLE_NAME"
+          scripts/smoke-portable --binary "dist/portable/${PORTABLE_NAME}/stud" --platform linux-amd64
+          tar -C dist/portable -czf "dist/release/${PORTABLE_NAME}.tar.gz" "$PORTABLE_NAME"
+          cp "${{ env.PHAR_FILENAME }}" dist/release/
 
-      - name: Upload portable artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: portable-${{ matrix.platform }}
-          path: dist/artifacts/*.tar.gz
-          retention-days: 1
+      - name: Create a draft release with the linux files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.release-tag }}
+        run: |
+          gh release create "$RELEASE_TAG" dist/release/* --draft --target "$GITHUB_SHA" --title "$RELEASE_TAG"
 
-  publish-artifacts:
-    runs-on: ubuntu-latest
-    needs:
-      - build-phar
-      - build-portable
+  build-darwin:
+    runs-on: macos-15
+    needs: build-linux
     steps:
       - name: Checkout
-        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download PHAR artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: phar
-          path: dist/release
+      - name: Download the PHAR from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-linux.outputs.release-tag }}
+          APP_VERSION: ${{ needs.build-linux.outputs.app-version }}
+        run: |
+          mkdir -p dist/phar
+          gh release download "$RELEASE_TAG" --pattern "stud-${APP_VERSION}.phar" --dir dist/phar
 
-      - name: Download portable artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          pattern: portable-*
-          path: dist/release
-          merge-multiple: true
+      - name: Build and smoke the darwin portable artifact
+        env:
+          APP_VERSION: ${{ needs.build-linux.outputs.app-version }}
+        run: |
+          mkdir -p dist/runtime dist/portable dist/release
+          RUNTIME_PATH=$(scripts/download-portable-runtime --platform darwin-arm64 --output dist/runtime/darwin-arm64)
+          "$RUNTIME_PATH" scripts/check-php-floor.php
+          PORTABLE_NAME="stud-portable-${APP_VERSION}-darwin-arm64"
+          scripts/build-portable \
+            --platform darwin-arm64 \
+            --phar "dist/phar/stud-${APP_VERSION}.phar" \
+            --runtime "$RUNTIME_PATH" \
+            --output dist/portable \
+            --name "$PORTABLE_NAME"
+          scripts/smoke-portable --binary "dist/portable/${PORTABLE_NAME}/stud" --platform darwin-arm64
+          tar -C dist/portable -czf "dist/release/${PORTABLE_NAME}.tar.gz" "$PORTABLE_NAME"
+
+      - name: Upload the darwin archive to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-linux.outputs.release-tag }}
+          APP_VERSION: ${{ needs.build-linux.outputs.app-version }}
+        run: gh release upload "$RELEASE_TAG" "dist/release/stud-portable-${APP_VERSION}-darwin-arm64.tar.gz"
+
+  publish-artifacts:
+    runs-on: generic-small
+    needs:
+      - build-linux
+      - build-darwin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download draft release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-linux.outputs.release-tag }}
+        run: |
+          mkdir -p dist/release
+          gh release download "$RELEASE_TAG" --dir dist/release
 
       - name: Generate checksums
         run: scripts/create-release-checksums --directory dist/release --output dist/release/checksums.txt
 
-      - name: Create Release and Upload Artifacts
+      - name: Publish the release
         if: github.event_name == 'push'
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
-        with:
-          files: dist/release/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-linux.outputs.release-tag }}
+        run: |
+          gh release upload "$RELEASE_TAG" dist/release/checksums.txt
+          gh release edit "$RELEASE_TAG" --draft=false --title "$RELEASE_TAG"
 
-      - name: Upload artifacts (dry-run)
+      - name: Delete the dry-run draft
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: release-artifacts
-          path: dist/release/*
-          retention-days: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-linux.outputs.release-tag }}
+        run: gh release delete "$RELEASE_TAG" --yes

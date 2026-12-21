@@ -15,7 +15,7 @@ PHAR remains the recommended default until portable has broader validation.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --portable
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --portable
 ```
 
 The installer:

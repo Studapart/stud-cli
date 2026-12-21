@@ -7,7 +7,7 @@
 Use PHAR unless you specifically need a bundled PHP runtime.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash
 ```
 
 The PHAR path is the stud-cli 5.x line and requires PHP 8.5 (8.5.12 or newer) with `xml`, `curl`, and `mbstring`. PHP 8.4 stays on stud-cli 4.x. It supports `stud update`, so upgrades are managed by the tool.
@@ -20,7 +20,7 @@ Portable artifacts bundle PHP and are available for:
 - macOS Apple Silicon (`darwin-arm64`)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --portable
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --portable
 ```
 
 Portable is useful when installing local PHP is not desirable. It is not yet the default recommendation, but versioned portable installs support `stud update`. Existing legacy portable installs can be repaired by rerunning the latest portable installer, which creates the versioned layout and repoints managed symlinks.

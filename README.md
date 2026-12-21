@@ -11,14 +11,14 @@
 PHAR is the recommended default install path. It is the most validated distribution and supports `stud update`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash
 ```
 
 You can make the mode explicit:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --phar
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --portable
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --phar
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --portable
 ```
 
 Use `--portable` only when you deliberately want the bundled-runtime artifact for Linux amd64 / WSL2 or macOS Apple Silicon. Versioned portable installs support `stud update`; rerun the latest portable installer to repair older legacy portable layouts.

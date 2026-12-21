@@ -55,7 +55,7 @@ inputs:
     default: 'false'
   stud-install-ref:
     description: >-
-      Git ref on Studapart/stud-cli for setup-stud.sh (branch, tag, or SHA). Pin to a tag or SHA
+      Git ref on housinganywhere/stud-cli for setup-stud.sh (branch, tag, or SHA). Pin to a tag or SHA
       for supply-chain consistency; must include --skip-init support when using the default install args.
       When this is a semver tag (for example v3.18.2), the installer uses that release without
       calling the GitHub releases/latest API.
@@ -82,7 +82,7 @@ inputs:
     required: false
     default: ''
   php-version:
-    description: PHP version passed to shivammathur/setup-php. Defaults to 8.5. stud-cli 5.x requires PHP 8.5 (8.5.12 or newer).
+    description: Ignored. The action installs the static PHP 8.5.12 CLI. stud-cli 5.x requires PHP 8.5.12 or newer.
     required: false
     default: '8.5'
 
@@ -90,12 +90,17 @@ runs:
   using: composite
   steps:
     - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      env:
-        update: true
-      with:
-        php-version: ${{ inputs.php-version }}
-        extensions: xml, curl, mbstring
+      shell: bash
+      run: |
+        set -euo pipefail
+        dest="$RUNNER_TEMP/stud-toolchain"
+        mkdir -p "$dest"
+        curl -fsSL "https://dl.static-php.dev/v3/php-bin/gnu-bulk/php-8.5.12-cli-linux-x86_64.tar.gz" -o "$dest/php.tar.gz"
+        tar -xzf "$dest/php.tar.gz" -C "$dest"
+        rm -f "$dest/php.tar.gz"
+        test -x "$dest/php"
+        "$dest/php" -r 'exit(version_compare(PHP_VERSION, "8.5.12", ">=") ? 0 : 1);'
+        echo "$dest" >> "$GITHUB_PATH"
 
     - name: Install stud-cli
       shell: bash
@@ -106,7 +111,7 @@ runs:
       run: |
         set -euo pipefail
         script_ref="${STUD_SETUP_SCRIPT_REF:-$STUD_INSTALL_REF}"
-        url="https://raw.githubusercontent.com/Studapart/stud-cli/${script_ref}/setup-stud.sh"
+        url="https://raw.githubusercontent.com/housinganywhere/stud-cli/${script_ref}/setup-stud.sh"
         attempts="${STUD_INSTALL_SCRIPT_ATTEMPTS:-5}"
         for attempt in $(seq 1 "$attempts"); do
           if curl -fsSL "$url" | bash -s -- --force --skip-init; then

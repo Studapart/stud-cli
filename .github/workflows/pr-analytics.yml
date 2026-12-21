@@ -26,7 +26,7 @@ on:
         default: 'develop'
         type: string
       google_sheet_id:
-        description: 'Spreadsheet ID (URL). Default: GOOGLE_SHEET_ID secret'
+        description: 'Spreadsheet ID (URL). Default: 1Password TEAM_ORANGE/TO_GOOGLE_SHEET_ID'
         required: false
         default: ''
         type: string
@@ -50,12 +50,23 @@ defaults:
 
 jobs:
   pr-analytics:
-    runs-on: ubuntu-latest
+    # HA `node` runner: Node/npm and the 1Password CI vault are provided by the runner image.
+    # HA policy: actions must be pinned to SHAs allowlisted in atlantis (live/global/github/actions).
+    runs-on: node
     timeout-minutes: 60
     concurrency:
       group: pr-analytics-${{ github.repository }}
       cancel-in-progress: false
     steps:
+      # Sheet id and service-account key both live in 1Password, not GitHub secrets.
+      - name: 'Load Google Sheets credentials from 1Password'
+        uses: 1password/load-secrets-action@92467eb28f72e8255933372f1e0707c567ce2259
+        with:
+          export-env: true
+        env:
+          GOOGLE_SHEET_ID: op://ci/TEAM_ORANGE/TO_GOOGLE_SHEET_ID
+          GOOGLE_SERVICE_ACCOUNT_KEY: op://ci/TEAM_ORANGE/TO_GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY
+
       - name: 'Set Default Values'
         id: set_defaults
         run: |
@@ -67,7 +78,6 @@ jobs:
             END_DATE="$YDAY"
             TARGET_BRANCH="develop"
             APPEND="true"
-            GOOGLE_SHEET_ID="${{ secrets.GOOGLE_SHEET_ID }}"
           else
             FIRST_DAY=$(date -u +"%Y-%m-01")
             LAST_DAY=$(date -u -d "$(date -u +"%Y-%m-01") +1 month -1 day" +"%Y-%m-%d" 2>/dev/null || \
@@ -94,14 +104,13 @@ jobs:
               APPEND="true"
             fi
 
-            GOOGLE_SHEET_ID="${{ inputs.google_sheet_id }}"
-            if [ -z "$GOOGLE_SHEET_ID" ] && [ -n "${{ secrets.GOOGLE_SHEET_ID }}" ]; then
-              GOOGLE_SHEET_ID="${{ secrets.GOOGLE_SHEET_ID }}"
+            if [ -n "${{ inputs.google_sheet_id }}" ]; then
+              GOOGLE_SHEET_ID="${{ inputs.google_sheet_id }}"
             fi
           fi
 
-          if [ -z "$GOOGLE_SHEET_ID" ]; then
-            echo "::error::google_sheet_id is required (input or GOOGLE_SHEET_ID secret)."
+          if [ -z "${GOOGLE_SHEET_ID:-}" ]; then
+            echo "::error::google_sheet_id is required (workflow input or 1Password TEAM_ORANGE/TO_GOOGLE_SHEET_ID)."
             exit 1
           fi
 
@@ -133,17 +142,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 'Checkout Repository'
-        uses: actions/checkout@v6
-
-      - name: 'Mint identity token'
-        id: mint_identity_token
-        if: vars.APP_ID != ''
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: 'read'
-          permission-pull-requests: 'read'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 'Validate Inputs'
         env:
@@ -181,13 +180,12 @@ jobs:
 
       - name: 'Fetch PR History'
         id: fetch_prs
-        uses: actions/github-script@v9
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           START_INSTANT: ${{ steps.set_defaults.outputs.start_instant }}
           END_INSTANT: ${{ steps.set_defaults.outputs.end_instant }}
           TARGET_BRANCH: ${{ steps.set_defaults.outputs.target_branch }}
         with:
-          github-token: ${{ steps.mint_identity_token.outputs.token || github.token }}
           script: |
             const { owner, repo } = context.repo;
             const startDate = new Date(process.env.START_INSTANT);
@@ -298,9 +296,8 @@ jobs:
             require('fs').writeFileSync('pr_data.json', JSON.stringify(prs));
 
       - name: 'Fetch Review Data'
-        uses: actions/github-script@v9
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
-          github-token: ${{ steps.mint_identity_token.outputs.token || github.token }}
           script: |
             const fs = require('fs');
             const { owner, repo } = context.repo;
@@ -414,14 +411,8 @@ jobs:
             fs.writeFileSync('review_data.json', JSON.stringify(reviews));
             fs.writeFileSync('review_fetched_pr_numbers.json', JSON.stringify(fetchedPrNumbers));
 
-      - name: 'Setup Node.js'
-        uses: actions/setup-node@v6
-        with:
-          node-version: '26'
-          package-manager-cache: false
-
-      - name: 'Report Node.js version'
-        run: node --version
+      - name: 'Authenticate to Artifact Registry (npm)'
+        uses: housinganywhere/gha-auth/npm@c78e4b09194db55f6706983e0a262fae1c1e35e3
 
       - name: 'Install googleapis'
         id: googleapis_deps
@@ -429,13 +420,12 @@ jobs:
           set -euo pipefail
           npm_install_cwd="${RUNNER_TEMP:-/tmp}/pr-analytics-googleapis"
           mkdir -p "${npm_install_cwd}"
-          (cd "${npm_install_cwd}" && npm install --no-save googleapis@173.0.0 --ignore-scripts --registry=https://registry.npmjs.org/)
+          (cd "${npm_install_cwd}" && npm install --no-save googleapis@173.0.0 --ignore-scripts --registry=https://europe-west1-npm.pkg.dev/pj-sre/npmjs/)
           echo "node_modules_path=${npm_install_cwd}/node_modules" >> "${GITHUB_OUTPUT}"
 
       - name: 'Sync Data to Google Sheets'
         id: sync_sheets
         env:
-          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           GOOGLE_SHEET_ID: ${{ steps.set_defaults.outputs.google_sheet_id }}
           APPEND: ${{ steps.set_defaults.outputs.append }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}

@@ -29,7 +29,9 @@ test('pr-analytics workflow installs googleapis under isolated NODE_PATH', () =>
 
 test('pr-analytics workflow passes required Google and repo env vars', () => {
   const yaml = readWorkflow();
-  assert.match(yaml, /GOOGLE_SERVICE_ACCOUNT_KEY:\s*\$\{\{\s*secrets\.GOOGLE_SERVICE_ACCOUNT_KEY\s*\}\}/);
+  assert.match(yaml, /GOOGLE_SERVICE_ACCOUNT_KEY:\s*op:\/\/ci\/TEAM_ORANGE\/TO_GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY/);
+  assert.match(yaml, /GOOGLE_SHEET_ID:\s*op:\/\/ci\/TEAM_ORANGE\/TO_GOOGLE_SHEET_ID/);
+  assert.doesNotMatch(yaml, /secrets\.GOOGLE_SHEET_ID/);
   assert.match(yaml, /GOOGLE_SHEET_ID:\s*\$\{\{\s*steps\.set_defaults\.outputs\.google_sheet_id\s*\}\}/);
   assert.match(yaml, /APPEND:\s*\$\{\{\s*steps\.set_defaults\.outputs\.append\s*\}\}/);
   assert.match(yaml, /GITHUB_REPOSITORY_OWNER:\s*\$\{\{\s*github\.repository_owner\s*\}\}/);
@@ -93,10 +95,20 @@ test('pr-analytics workflow refreshes open and recently closed PRs', () => {
   );
 });
 
-test('pr-analytics workflow uses the minted App token for github-script', () => {
+test('pr-analytics workflow reads PRs with the default job token', () => {
   const yaml = readWorkflow();
-  assert.match(yaml, /github-token:\s*\$\{\{\s*steps\.mint_identity_token\.outputs\.token \|\| github\.token\s*\}\}/);
+  assert.doesNotMatch(yaml, /mint_identity_token|create-github-app-token|APP_PRIVATE_KEY/);
   assert.doesNotMatch(yaml, /GH_TOKEN:/);
+});
+
+test('pr-analytics workflow pins every action to a full commit SHA and avoids setup-node', () => {
+  const yaml = readWorkflow();
+  const uses = [...yaml.matchAll(/uses:\s*(\S+)/g)].map((match) => match[1]);
+  assert.ok(uses.length > 0);
+  for (const ref of uses) {
+    assert.match(ref, /@[0-9a-f]{40}$/, `${ref} must be pinned to a full commit SHA`);
+  }
+  assert.doesNotMatch(yaml, /actions\/setup-node/);
 });
 
 test('pr-analytics workflow serializes jobs and bounds runtime', () => {
@@ -142,29 +154,4 @@ test('pr-analytics workflow does not reference coverage, changelog, or gemini pa
   for (const pattern of forbidden) {
     assert.doesNotMatch(yaml, pattern, `workflow must not match ${pattern}`);
   }
-});
-
-test('only pr-analytics workflow pins Node.js and selects the 26 major line', () => {
-  const workflowsDir = path.join(__dirname, '..', 'workflows');
-  const workflowFiles = fs.readdirSync(workflowsDir).filter((file) => file.endsWith('.yml')).sort();
-  const nodeVersionPins = [];
-
-  for (const file of workflowFiles) {
-    const content = fs.readFileSync(path.join(workflowsDir, file), 'utf8');
-    const matches = content.match(/^\s*node-version:\s*.+$/gm) || [];
-    for (const match of matches) {
-      nodeVersionPins.push({ file, line: match.trim() });
-    }
-  }
-
-  assert.deepEqual(nodeVersionPins, [
-    { file: 'pr-analytics.yml', line: "node-version: '26'" },
-  ]);
-
-  const yaml = readWorkflow();
-  assert.match(yaml, /uses:\s*actions\/setup-node@v6/);
-  assert.match(yaml, /package-manager-cache:\s*false/);
-  assert.match(yaml, /run:\s*node --version\b/);
-  assert.doesNotMatch(yaml, /node-version:\s*'24'/);
-  assert.doesNotMatch(yaml, /check-latest:/);
 });

@@ -3,7 +3,7 @@
 PHAR is the recommended install path for Linux and WSL2.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash
 ```
 
 The installer downloads the latest PHAR release, installs it to `~/.local/bin/stud`, ensures `~/.local/bin` is available in future shells, and offers to run `stud init`.
@@ -30,7 +30,7 @@ Use the Linux instructions inside your WSL2 terminal. Keep `stud` and its config
 Linux amd64 and WSL2 can use the portable artifact:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Studapart/stud-cli/develop/setup-stud.sh | bash -s -- --portable
+curl -fsSL https://raw.githubusercontent.com/housinganywhere/stud-cli/develop/setup-stud.sh | bash -s -- --portable
 ```
 
 The installer verifies the portable archive against `checksums.txt` before installing it under `~/.local/share/stud-portable/linux-amd64` and linking `~/.local/bin/stud`.
