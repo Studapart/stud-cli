@@ -170,7 +170,7 @@ check_existing() {
     return 0
 }
 
-# Check PHP 8.5.12+ and required extensions (xml, curl, mbstring).
+# Check PHP 8.5.13+ and required extensions (xml, curl, mbstring).
 check_php() {
     local php_cmd
     php_cmd=$(command -v php 2>/dev/null || true)
@@ -190,8 +190,8 @@ check_php() {
     patch=$(echo "$version" | cut -d. -f3)
     if [ "$major" -lt 8 ] \
         || { [ "$major" -eq 8 ] && [ "$minor" -lt 5 ]; } \
-        || { [ "$major" -eq 8 ] && [ "$minor" -eq 5 ] && [ "$patch" -lt 12 ]; }; then
-        echo "PHP $version found. PHP 8.5.12 or newer is required."
+        || { [ "$major" -eq 8 ] && [ "$minor" -eq 5 ] && [ "$patch" -lt 13 ]; }; then
+        echo "PHP $version found. PHP 8.5.13 or newer is required."
         show_php_install
         return 1
     fi
@@ -207,13 +207,13 @@ check_php() {
 
 show_php_install() {
     echo ""
-    echo "Install PHP 8.5.12 or newer with extensions: xml, curl, mbstring."
+    echo "Install PHP 8.5.13 or newer with extensions: xml, curl, mbstring."
     echo "Package names do not encode that patch floor. Re-run this script after installing so the version check can accept it."
     if [ -f /etc/debian_version ] || command -v apt-get >/dev/null 2>&1; then
         echo "Debian/Ubuntu packages: https://packages.sury.org/php/"
     fi
     echo ""
-    echo "Please install PHP 8.5.12 or newer manually and re-run this script."
+    echo "Please install PHP 8.5.13 or newer manually and re-run this script."
     exit 1
 }
 

@@ -11,17 +11,17 @@ final class CheckPhpFloorScriptTest extends TestCase
 {
     public function testRejectsAnUnpatchedLine(): void
     {
-        foreach (['8.3.21', '8.4.27', '8.5.11'] as $version) {
+        foreach (['8.3.21', '8.4.27', '8.5.11', '8.5.12'] as $version) {
             $process = $this->runFloor($version);
 
             self::assertSame(1, $process->getExitCode(), $version);
-            self::assertStringContainsString('PHP 8.5.12 or newer is required.', $process->getErrorOutput());
+            self::assertStringContainsString('PHP 8.5.13 or newer is required.', $process->getErrorOutput());
         }
     }
 
     public function testAcceptsAPatchedLine(): void
     {
-        foreach (['8.5.12', '8.6.0'] as $version) {
+        foreach (['8.5.13', '8.6.0'] as $version) {
             $process = $this->runFloor($version);
 
             self::assertSame(0, $process->getExitCode(), $process->getErrorOutput() . ' ' . $version);

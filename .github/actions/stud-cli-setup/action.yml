@@ -82,7 +82,7 @@ inputs:
     required: false
     default: ''
   php-version:
-    description: PHP version passed to shivammathur/setup-php. Defaults to 8.5. stud-cli 5.x requires PHP 8.5 (8.5.12 or newer).
+    description: PHP version passed to shivammathur/setup-php. Defaults to 8.5. stud-cli 5.x requires PHP 8.5 (8.5.13 or newer).
     required: false
     default: '8.5'
 

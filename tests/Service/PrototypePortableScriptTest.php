@@ -37,6 +37,10 @@ case "${2:-}" in
     help)
         printf '{"success":true,"data":{"command":"%s"}}\n' "$2"
         ;;
+    items:show)
+        sed -n 's/^JIRA_URL: \(.*\)/{"success":false,"error":"Could not connect to \1"}/p' "$HOME/.config/stud/config.yml"
+        exit 1
+        ;;
     *)
         printf 'unexpected command: %s\n' "${2:-}" >&2
         exit 1
@@ -108,6 +112,36 @@ SH);
 
         self::assertNotSame(0, $smokeProcess->getExitCode());
         self::assertStringContainsString('Smoke check failed: agent schema command JSON validation', $smokeProcess->getErrorOutput());
+    }
+
+    public function testSmokePortableRejectsATrackerCallThatCrashes(): void
+    {
+        file_put_contents($this->runtimePath, <<<'SH'
+#!/usr/bin/env sh
+case "${2:-}" in
+    --version)
+        printf 'stud 0.0.0\n'
+        ;;
+    help)
+        printf '{"success":true}\n'
+        ;;
+    items:show)
+        printf '{"success":false,"error":"Call to undefined method"}\n'
+        exit 1
+        ;;
+esac
+SH);
+        chmod($this->runtimePath, 0755);
+
+        $buildProcess = $this->buildPortableArtifact('linux-amd64');
+        self::assertSame(0, $buildProcess->getExitCode(), $buildProcess->getErrorOutput());
+
+        $artifactRoot = dirname(__DIR__, 2) . '/' . dirname($this->outputDir) . '/stud-portable-linux-amd64';
+        $smokeProcess = $this->runScript('smoke-portable', ['--binary', $artifactRoot . '/stud']);
+
+        self::assertNotSame(0, $smokeProcess->getExitCode());
+        self::assertStringContainsString('Smoke check failed: tracker call', $smokeProcess->getErrorOutput());
+        self::assertStringContainsString('Call to undefined method', $smokeProcess->getErrorOutput());
     }
 
     public function testRejectsUnsupportedPlatform(): void

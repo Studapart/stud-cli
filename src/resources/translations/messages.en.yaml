@@ -766,6 +766,7 @@ update:
   phar_unmanaged_symlink: "PHAR update failed: ~/.local/bin/stud is a symlink outside the managed install. The previous version was kept active. Run setup-stud.sh --phar --force to switch to the managed install."
   phar_unmanaged_file: "PHAR update failed: ~/.local/bin/stud is a file that is not the running stud. The previous version was kept active. Run setup-stud.sh --phar --force to switch to the managed install."
   phar_install_failed: "PHAR update failed: could not install the new version or switch ~/.local/bin/stud. The previous version was kept active."
+  phar_start_failed: "PHAR update failed: the new version does not start. The previous version was kept active. If it needs a newer PHP, upgrade PHP and run stud update again."
   portable_update_failed: "Portable update failed.\nError: %error%"
 
 # Release Handler
