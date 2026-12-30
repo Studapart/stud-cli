@@ -59,7 +59,9 @@ class SetupStudScriptTest extends TestCase
 
     public function testPharModeRejectsUnpatchedPhp(): void
     {
-        foreach (['8.2.0', '8.3.21', '8.4.0', '8.4.27', '8.5.11', '8.5.12'] as $version) {
+        $floor = $this->composerPhpFloor();
+
+        foreach ($this->unpatchedVersionsFor($floor) as $version) {
             $this->removeDirectory($this->workspace);
             mkdir($this->fakeBin, 0777, true);
             mkdir($this->home, 0777, true);
@@ -69,17 +71,40 @@ class SetupStudScriptTest extends TestCase
             $process = $this->runSetup(['--skip-init']);
 
             self::assertNotSame(0, $process->getExitCode(), 'Expected failure for PHP ' . $version);
-            self::assertStringContainsString('PHP 8.5.13 or newer is required.', $process->getOutput() . $process->getErrorOutput());
+            self::assertStringContainsString("PHP {$floor} or newer is required.", $process->getOutput() . $process->getErrorOutput());
         }
     }
 
     public function testPharModeAcceptsPhp8513(): void
     {
-        $this->writePhpFakeVersion('8.5.13');
+        $this->writePhpFakeVersion($this->composerPhpFloor());
 
         $process = $this->runSetup(['--skip-init']);
 
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function unpatchedVersionsFor(string $floor): array
+    {
+        $versions = ['8.2.0', '8.3.21', '8.4.0', '8.4.27'];
+        [$major, $minor, $patch] = array_map('intval', explode('.', $floor));
+        if ($patch > 0) {
+            $versions[] = sprintf('%d.%d.%d', $major, $minor, $patch - 1);
+        } elseif ($minor > 0) {
+            $versions[] = sprintf('%d.%d.99', $major, $minor - 1);
+        }
+
+        return $versions;
+    }
+
+    private function composerPhpFloor(): string
+    {
+        $composer = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        return ltrim((string) $composer['require']['php'], '>=');
     }
 
     public function testDefaultPharModeWithoutTtySkipsImmediateInit(): void
@@ -347,14 +372,7 @@ SH);
 
     protected function writePhpFake(): void
     {
-        $this->writeExecutable($this->fakeBin . '/php', <<<SH
-#!/usr/bin/env sh
-printf '%s\n' "\$*" >> "{$this->workspace}/php.log"
-case "\${1:-}" in
-    -r) printf '8.5.13' ;;
-    -m) printf 'xml\ncurl\nmbstring\n' ;;
-esac
-SH);
+        $this->writePhpFakeVersion($this->composerPhpFloor());
     }
 
     protected function writePhpFakeVersion(string $version): void

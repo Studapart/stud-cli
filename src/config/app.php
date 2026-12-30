@@ -8,4 +8,5 @@ return [
     'repo_slug' => 'studapart/stud-cli',
     'description' => 'Stud Cli DX - Jira & Git Workflow Streamliner',
     'version' => '5.2.0',
+    'php_minimum' => '8.5.13',
 ];

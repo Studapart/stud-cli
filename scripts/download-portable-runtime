@@ -47,12 +47,15 @@ done
 [ -n "$platform" ] || die "--platform is required"
 [ -n "$output_dir" ] || die "--output is required"
 
+# Bundled StaticPHP runtime build (exact published archive version, distinct from the minimum PHP floor in composer.json).
+RUNTIME_PHP_VERSION="8.5.13"
+
 case "$platform" in
     linux-amd64)
-        default_url="https://dl.static-php.dev/v3/php-bin/gnu-bulk/php-8.5.13-cli-linux-x86_64.tar.gz"
+        default_url="https://dl.static-php.dev/v3/php-bin/gnu-bulk/php-${RUNTIME_PHP_VERSION}-cli-linux-x86_64.tar.gz"
         ;;
     darwin-arm64)
-        default_url="https://dl.static-php.dev/v3/php-bin/common/php-8.5.13-cli-macos-aarch64.tar.gz"
+        default_url="https://dl.static-php.dev/v3/php-bin/common/php-${RUNTIME_PHP_VERSION}-cli-macos-aarch64.tar.gz"
         ;;
     *)
         die "Only linux-amd64 and darwin-arm64 are supported"
