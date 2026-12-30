@@ -250,7 +250,7 @@ class GitBranchService
         $branches = [];
 
         foreach ($prefixes as $prefix) {
-            $process = $this->gitRepository->runQuietly(['git', 'branch', '--list', $prefix . '/' . $key . '-*']);
+            $process = $this->gitRepository->runQuietly(['git', 'branch', '--list', '--format=%(refname:short)', $prefix . '/' . $key . '-*']);
             if ($process->isSuccessful()) {
                 $branches = array_merge($branches, $this->splitOutputLines($process->getOutput()));
             }
