@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-30
+
 ### Breaking
 
 - **PHP 8.5.13 or newer (SCI-243):** The minimum PHP is 8.5.13 instead of 8.5.12. If you installed the PHAR, upgrade PHP before you run `stud update`, because the new PHAR does not start on 8.5.12 and stud-cli 5.1.1 installs it before it shows this message. If `stud` no longer starts, upgrade PHP, or go back from an update of 5.1.1 with `ln -sfn ~/.local/share/stud-portable/phar/5.1.1-stud.phar ~/.local/bin/stud`. For older versions, see <https://github.com/Studapart/stud-cli/blob/develop/documentation/setup/phar.md#updating>. Portable installs include PHP 8.5.13 and need no action.
