@@ -1,0 +1,23 @@
+name: Weekly dependency audit
+
+# Pull requests run the same audit in tests.yml. This run reports advisories
+# published while no pull request is open.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          ref: develop
+
+      - name: Audit locked dependencies
+        run: composer audit --locked --abandoned=report

@@ -26,7 +26,7 @@ scripts/download-portable-runtime \
   --output .cursor/tmp/static-php-darwin-arm64
 ```
 
-The script supports `linux-amd64` with the StaticPHP `gnu-bulk` PHP 8.5.12 CLI archive and `darwin-arm64` with the StaticPHP `common` PHP 8.5.12 CLI archive, both from `dl.static-php.dev/v3/php-bin/`. It prints the extracted `php` path on success.
+The script supports `linux-amd64` with the StaticPHP `gnu-bulk` PHP 8.5.13 CLI archive and `darwin-arm64` with the StaticPHP `common` PHP 8.5.13 CLI archive, both from `dl.static-php.dev/v3/php-bin/`. It prints the extracted `php` path on success.
 
 ## Usage
 
@@ -87,7 +87,10 @@ The smoke script runs these safe commands:
 ./stud --version
 echo '{}' | ./stud help --agent
 echo '{"commandName":"config:validate"}' | ./stud help --agent
+echo '{"key":"SMOKE-1","provider":"jira"}' | ./stud items:show --agent
 ```
+
+The last command loads the HTTP client, which the others never do. It uses a temporary home directory whose Jira URL points to a closed local port, so it needs no credentials and must report a connection error. Pull requests build the PHAR and run the same script against it.
 
 The agent-mode checks must emit valid JSON with a boolean `success` field. The script prints command stdout/stderr context when a smoke check fails.
 

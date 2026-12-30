@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Contract\WorkflowEntryRecorder;
 use App\DTO\MessageRef;
 use App\Service\Prompt\PromptInterface;
+use Symfony\Component\Process\Process;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class UpdateInstaller
@@ -58,6 +59,26 @@ final class UpdateInstaller
     public function verifyHash(WorkflowEntryRecorder $recorder, string $tempFile, array $pharAsset, bool $quiet): bool
     {
         return $this->fileService->verifyHash($recorder, $tempFile, $pharAsset, $quiet);
+    }
+
+    /**
+     * Starts the downloaded PHAR before it is installed, so a version that needs a newer PHP never becomes the active one.
+     */
+    public function pharStarts(WorkflowEntryRecorder $recorder, string $tempFile): bool
+    {
+        $process = new Process([PHP_BINARY, $tempFile, '--version']);
+        $process->run();
+        if ($process->isSuccessful()) {
+            return true;
+        }
+
+        $recorder->addErrorWithDetails(
+            WorkflowEntryRecorder::VERBOSITY_NORMAL,
+            MessageRef::key('update.phar_start_failed'),
+            trim($process->getErrorOutput()) ?: trim($process->getOutput()),
+        );
+
+        return false;
     }
 
     public function resolveBinaryPath(string $binaryPath): string

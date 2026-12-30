@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- **PHP 8.5.13 or newer (SCI-243):** The minimum PHP is 8.5.13 instead of 8.5.12. If you installed the PHAR, upgrade PHP before you run `stud update`, because the new PHAR does not start on 8.5.12 and stud-cli 5.1.1 installs it before it shows this message. If `stud` no longer starts, upgrade PHP, or go back from an update of 5.1.1 with `ln -sfn ~/.local/share/stud-portable/phar/5.1.1-stud.phar ~/.local/bin/stud`. For older versions, see <https://github.com/Studapart/stud-cli/blob/develop/documentation/setup/phar.md#updating>. Portable installs include PHP 8.5.13 and need no action.
+
+### Security
+
+- **Dependency and PHP patches (SCI-243):** Locked dependencies move to patched releases, which clears the 75 advisories `composer audit` reported, including those in `league/commonmark` and `league/html-to-markdown`. Symfony is 8.1.15. `composer.json` keeps every Symfony component below 8.2, because Castor 1.9.1 fails to start with `symfony/tui` 8.2. Pull-request CI runs `composer audit --locked` and posts a PR comment when advisories are found instead of failing the job, so reviewers can decide whether to merge. The stud PHAR now holds only the locked dependencies. It no longer includes the Castor release PHAR, whose older embedded Symfony crashed tracker calls when mixed with the patched copy, and `scripts/build-phar` no longer downloads it or reads `CASTOR_PHAR`. Command output, options, and agent JSON are unchanged.
+
+### Changed
+
+- **PHAR update check (SCI-243):** `stud update` starts the downloaded PHAR before it installs it. If the PHAR does not start, for example because it needs a newer PHP, the update stops and keeps the current version. Updates started from this version onward have the check.
+
+- **Packaging checks (SCI-243):** Pull requests build the PHAR and smoke-test it. `scripts/smoke-portable` also makes a tracker call to a closed local port, which needs no credentials. A weekly workflow audits the locked dependencies on `develop`. Internal/dev-facing only.
+
 - **PR analytics workflow uses Node.js 26 (SCI-241):** `.github/workflows/pr-analytics.yml` installs the Node.js 26 line on `actions/setup-node@v6` and logs `node --version` before installing `googleapis@173.0.0` and syncing Google Sheets. Other workflows stay unchanged.
 
 ## [5.1.1] - 2026-11-19

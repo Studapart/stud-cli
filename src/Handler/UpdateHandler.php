@@ -74,7 +74,9 @@ class UpdateHandler
             return $this->recorder()->toResponse(1);
         }
 
-        $exitCode = $this->installer->verifyHash($this->recorder(), $tempFile, $pharAsset, $quiet) ? $this->runPrerequisiteMigrations() : 1;
+        $installable = $this->installer->verifyHash($this->recorder(), $tempFile, $pharAsset, $quiet)
+            && $this->installer->pharStarts($this->recorder(), $tempFile);
+        $exitCode = $installable ? $this->runPrerequisiteMigrations() : 1;
         if ($exitCode !== 0) {
             return $this->recorder()->toResponse($this->cleanupAndReturn($tempFile, $exitCode));
         }

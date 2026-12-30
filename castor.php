@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Keep false so Process/getcwd/FileSystem behave as before (context root ≠ user cwd).
 \defined('CASTOR_USE_CHDIR') || \define('CASTOR_USE_CHDIR', false);
 
-// When running as repacked PHAR (Castor 1.3+), the stub only loads .castor-vendor; load project autoload so App\ is available.
+// scripts/build-phar makes the PHAR stub load the project autoloader. A direct `castor repack` does not, so load it here too.
 $studPackagedBinary = \extension_loaded('Phar') && \Phar::running(false) !== '';
 if ($studPackagedBinary) {
     require_once 'phar://' . \Phar::running(false) . '/vendor/autoload.php';

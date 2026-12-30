@@ -4,7 +4,7 @@ This page is for contributors running `stud-cli` from source or changing release
 
 ## Requirements
 
-- PHP 8.5 (8.5.12 or newer). This develop line will ship as stud-cli 5.x. PHP 8.4 stays on stud-cli 4.x. PHP 8.6 will be stud-cli 6.x.
+- PHP 8.5 (8.5.13 or newer). This develop line will ship as stud-cli 5.x. PHP 8.4 stays on stud-cli 4.x. PHP 8.6 will be stud-cli 6.x.
 - Composer
 - Required PHP extensions: `xml`, `curl`, `mbstring`
 
@@ -50,7 +50,8 @@ Use the [documentation playbook update prompt](docs-playbook-update-prompt.md) w
 scripts/build-phar --version 1.0.0 --output stud-1.0.0.phar
 ```
 
-The script reads the locked `jolicode/castor` version from `composer.lock`, downloads the matching Castor host PHAR from the GitHub **release asset** URL (`…/releases/download/vX.Y.Z/castor.linux-amd64.phar`, not the REST API), and passes it to `castor repack --castor-phar`. That avoids unauthenticated GitHub API rate limits during local builds. Override with `CASTOR_PHAR=/path/to/castor.phar` when you already have the host PHAR. Use `--dry-run` to print the resolved tag, URL, and repack args without building.
+The PHAR holds one dependency tree, the one locked in `composer.lock`. `castor repack` normally adds the Castor release PHAR, which embeds its own Symfony and Composer. Loading both copies in one process mixes their classes, and tracker calls then crash when the Symfony patch versions differ. The script writes a `.castor-vendor/vendor/autoload.php` that points at the project `vendor/`, so Castor runs from the locked `jolicode/castor` package and gets the same patched dependencies. The build fails unless the PHAR contains exactly one copy of the Symfony HTTP client. Check this again when Castor is upgraded. Use `--dry-run` to print the repack args without building.
+
 ## Portable Packaging
 
 Portable packaging consumes the canonical PHAR and a platform runtime. See [stud-portable packaging](../stud-portable-prototype.md).

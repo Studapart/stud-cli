@@ -45,6 +45,7 @@ done
 
 [ -n "$binary_path" ] || die "--binary is required"
 [ -x "$binary_path" ] || die "Binary must be executable: $binary_path"
+binary_path="$(cd "$(dirname -- "$binary_path")" && pwd)/$(basename -- "$binary_path")"
 
 command -v python3 >/dev/null 2>&1 || die "python3 is required for JSON validation"
 
@@ -116,6 +117,46 @@ PY
     fi
 }
 
+# Loads the HTTP client, which the other checks never do. Port 9 is closed, so a
+# working build reports a connection error. The temporary home and working
+# directory keep the call away from real credentials.
+run_tracker_check() {
+    local description="tracker call"
+    local tracker_url="http://127.0.0.1:9"
+    local stdout_file="$tmp_dir/tracker-stdout"
+    local stderr_file="$tmp_dir/tracker-stderr"
+
+    mkdir -p "$tmp_dir/home/.config/stud"
+    cat > "$tmp_dir/home/.config/stud/config.yml" <<YAML
+JIRA_URL: ${tracker_url}
+JIRA_EMAIL: smoke@example.invalid
+JIRA_API_TOKEN: smoke
+LANGUAGE: en
+YAML
+
+    (cd "$tmp_dir/home" && printf '%s\n' '{"key":"SMOKE-1","provider":"jira"}' \
+        | HOME="$tmp_dir/home" "$binary_path" items:show --agent) >"$stdout_file" 2>"$stderr_file" || true
+
+    if ! python3 - "$stdout_file" "$tracker_url" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    payload = json.load(handle)
+
+if payload.get("success") is not False or sys.argv[2] not in payload.get("error", ""):
+    raise SystemExit("Expected a connection error for " + sys.argv[2])
+PY
+    then
+        print_failure_context "$description" "$stdout_file" "$stderr_file"
+        return 1
+    fi
+
+    if [ "$verbose" = true ]; then
+        echo "OK: $description"
+    fi
+}
+
 if [ -n "$platform" ] && [ "$verbose" = true ]; then
     echo "Running portable smoke checks for $platform"
 fi
@@ -123,5 +164,6 @@ fi
 run_plain_check "version command" "$binary_path" --version
 run_agent_json_check "agent schema command" '{}' "$binary_path" help --agent
 run_agent_json_check "agent command schema command" '{"commandName":"config:validate"}' "$binary_path" help --agent
+run_tracker_check
 
 echo "Portable smoke checks passed for $binary_path"
