@@ -32,7 +32,7 @@ jobs:
           php-version: '8.5'
           tools: box
 
-      - name: Require PHP 8.5.12 or newer
+      - name: Require PHP 8.5.13 or newer
         run: php scripts/check-php-floor.php
 
       - name: Get app name and version
@@ -52,8 +52,6 @@ jobs:
           echo "phar-filename=${PHAR_FILENAME}" >> $GITHUB_OUTPUT
 
       - name: Build PHAR
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/build-phar --version "${{ env.APP_VERSION }}" --output "${{ env.PHAR_FILENAME }}"
 
       - name: Upload PHAR artifact

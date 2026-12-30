@@ -13,10 +13,10 @@ $minor = (int) $matches[2];
 $patch = (int) $matches[3];
 $accepted = $major > 8
     || ($major === 8 && $minor > 5)
-    || ($major === 8 && $minor === 5 && $patch >= 12);
+    || ($major === 8 && $minor === 5 && $patch >= 13);
 if ($accepted) {
     exit(0);
 }
 
-fwrite(STDERR, "PHP {$version} found. PHP 8.5.12 or newer is required.\n");
+fwrite(STDERR, "PHP {$version} found. PHP 8.5.13 or newer is required.\n");
 exit(1);

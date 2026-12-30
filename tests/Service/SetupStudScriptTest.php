@@ -59,7 +59,7 @@ class SetupStudScriptTest extends TestCase
 
     public function testPharModeRejectsUnpatchedPhp(): void
     {
-        foreach (['8.2.0', '8.3.21', '8.4.0', '8.4.27', '8.5.11'] as $version) {
+        foreach (['8.2.0', '8.3.21', '8.4.0', '8.4.27', '8.5.11', '8.5.12'] as $version) {
             $this->removeDirectory($this->workspace);
             mkdir($this->fakeBin, 0777, true);
             mkdir($this->home, 0777, true);
@@ -69,13 +69,13 @@ class SetupStudScriptTest extends TestCase
             $process = $this->runSetup(['--skip-init']);
 
             self::assertNotSame(0, $process->getExitCode(), 'Expected failure for PHP ' . $version);
-            self::assertStringContainsString('PHP 8.5.12 or newer is required.', $process->getOutput() . $process->getErrorOutput());
+            self::assertStringContainsString('PHP 8.5.13 or newer is required.', $process->getOutput() . $process->getErrorOutput());
         }
     }
 
-    public function testPharModeAcceptsPhp8512(): void
+    public function testPharModeAcceptsPhp8513(): void
     {
-        $this->writePhpFakeVersion('8.5.12');
+        $this->writePhpFakeVersion('8.5.13');
 
         $process = $this->runSetup(['--skip-init']);
 
@@ -351,7 +351,7 @@ SH);
 #!/usr/bin/env sh
 printf '%s\n' "\$*" >> "{$this->workspace}/php.log"
 case "\${1:-}" in
-    -r) printf '8.5.12' ;;
+    -r) printf '8.5.13' ;;
     -m) printf 'xml\ncurl\nmbstring\n' ;;
 esac
 SH);

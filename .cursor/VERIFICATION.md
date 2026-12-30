@@ -26,6 +26,7 @@ Exact command lines for this repository only.
 | Coverage (changed files / gate) | `mkdir -p .cursor/tmp && php -dpcov.enabled=1 -dpcov.directory=. -dpcov.exclude="~vendor~" -dzend.assertions=1 ./vendor/bin/phpunit --coverage-text --coverage-clover .cursor/tmp/phpunit-clover.xml` |
 | Complexity | `vendor/bin/phpmd analyze --no-progress src castor.php` |
 | CRAP | `php scripts/check-crap.php .cursor/tmp/phpunit-clover.xml crap.baseline.txt` |
+| Dependency advisories | `composer audit --locked --abandoned=report` |
 
 ## Definition of done
 
@@ -36,6 +37,7 @@ Ordered commands that must exit 0 before delivery.
 3. `mkdir -p .cursor/tmp && php -dpcov.enabled=1 -dpcov.directory=. -dpcov.exclude="~vendor~" -dzend.assertions=1 ./vendor/bin/phpunit --coverage-text --coverage-clover .cursor/tmp/phpunit-clover.xml`
 4. `php scripts/check-crap.php .cursor/tmp/phpunit-clover.xml crap.baseline.txt`
 5. `vendor/bin/phpmd analyze --no-progress src castor.php`
+6. `composer audit --locked --abandoned=report`
 
 ## Defaults for agents
 

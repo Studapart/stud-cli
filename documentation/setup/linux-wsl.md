@@ -10,7 +10,7 @@ The installer downloads the latest PHAR release, installs it to `~/.local/bin/st
 
 ## Requirements for PHAR
 
-Install PHP 8.5 (8.5.12 or newer) and the `xml`, `curl`, and `mbstring` extensions. This install is the stud-cli 5.x line. Package names such as `php8.5-*` do not encode the patch, so check `php -v` before continuing.
+Install PHP 8.5 (8.5.13 or newer) and the `xml`, `curl`, and `mbstring` extensions. This install is the stud-cli 5.x line. Package names such as `php8.5-*` do not encode the patch, so check `php -v` before continuing.
 
 Debian and Ubuntu packages are published at <https://packages.sury.org/php/>.
 

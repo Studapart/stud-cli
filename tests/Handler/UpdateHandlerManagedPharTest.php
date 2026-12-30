@@ -117,6 +117,21 @@ class UpdateHandlerManagedPharTest extends CommandTestCase
         self::assertFileDoesNotExist($this->cleanupMarker());
     }
 
+    public function testPharThatDoesNotStartStopsBeforeAnyChangeOnDisk(): void
+    {
+        file_put_contents($this->download, '<?php fwrite(STDERR, "requires a newer PHP"); exit(255);');
+        $this->mockReleaseFetch(hash_file('sha256', $this->download));
+
+        $response = $this->createHandler($this->activePhar)->handle(false, true);
+
+        self::assertSame(1, $response->exitCode);
+        self::assertSame($this->activePhar, readlink($this->managedSymlink));
+        self::assertFileDoesNotExist($this->versionedPhar('1.0.1'));
+        $error = $response->entries[array_key_last($response->entries)];
+        self::assertSame('errorWithDetails', $error->type);
+        self::assertSame('requires a newer PHP', $error->technicalDetails);
+    }
+
     public function testMigrationFailureLeavesTheSymlinkAndWritesNothing(): void
     {
         $this->mockReleaseFetch(hash_file('sha256', $this->download));
@@ -161,6 +176,23 @@ class UpdateHandlerManagedPharTest extends CommandTestCase
         self::assertSame('new phar', file_get_contents($standalone));
         self::assertFileDoesNotExist($this->versionedPhar('1.0.1'));
         self::assertFileDoesNotExist($this->cleanupMarker());
+    }
+
+    public function testPharThatDoesNotStartIsNotReplacedInPlace(): void
+    {
+        file_put_contents($this->download, '<?php echo "requires a newer PHP"; exit(255);');
+        $this->mockReleaseFetch(hash_file('sha256', $this->download));
+        $standalone = $this->workspace . '/elsewhere/stud.phar';
+        mkdir(dirname($standalone), 0777, true);
+        file_put_contents($standalone, 'standalone phar');
+
+        $response = $this->createHandler($standalone)->handle(false, true);
+
+        self::assertSame(1, $response->exitCode);
+        self::assertSame('standalone phar', file_get_contents($standalone));
+        self::assertSame([], glob(dirname($standalone) . '/*.bak'));
+        $error = $response->entries[array_key_last($response->entries)];
+        self::assertSame('requires a newer PHP', $error->technicalDetails);
     }
 
     private function cleanupMarker(): string

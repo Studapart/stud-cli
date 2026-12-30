@@ -65,3 +65,61 @@ jobs:
               repo: context.repo.repo,
               body: `## Code Coverage Summary\n\n\`\`\`\n${output}\n\`\`\``
             });
+
+      # Last, so a new advisory does not hide the lint and test results. Runs even when those fail.
+      # Reports advisories as a PR comment instead of failing the job, so reviewers can decide whether to merge.
+      - name: Audit locked dependencies
+        id: audit
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          composer audit --locked --abandoned=report --no-ansi > /tmp/composer-audit.txt 2>&1
+          EXIT_CODE=$?
+          cat /tmp/composer-audit.txt
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "has_issues=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_issues=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comment dependency audit on PR
+        if: ${{ !cancelled() && steps.audit.outputs.has_issues == 'true' }}
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const output = fs.readFileSync('/tmp/composer-audit.txt', 'utf8').trim();
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## Dependency Security Audit\n\n\`composer audit --locked --abandoned=report\` reported issues. Review before merging:\n\n\`\`\`\n${output}\n\`\`\``
+            });
+
+  phar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        env:
+          update: true
+        with:
+          php-version: '8.5'
+          tools: box
+
+      - name: Require the patched PHP line
+        run: php scripts/check-php-floor.php
+
+      - name: Build PHAR
+        run: scripts/build-phar --version 0.0.0 --output dist/stud.phar
+
+      - name: Smoke-test PHAR
+        run: |
+          chmod +x dist/stud.phar
+          scripts/smoke-portable --binary dist/stud.phar
