@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`items:start` on an already-checked-out branch (SCI-246):** Local branch discovery now uses `git branch --list --format=%(refname:short)` so active (`* `) and linked-worktree (`+ `) markers are never passed to `git switch`.
+
 ## [5.2.0] - 2026-12-30
 
 ### Breaking
