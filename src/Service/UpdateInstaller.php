@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Contract\WorkflowEntryRecorder;
 use App\DTO\MessageRef;
 use App\Service\Prompt\PromptInterface;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -64,18 +65,24 @@ final class UpdateInstaller
     /**
      * Starts the downloaded PHAR before it is installed, so a version that needs a newer PHP never becomes the active one.
      */
-    public function pharStarts(WorkflowEntryRecorder $recorder, string $tempFile): bool
+    public function pharStarts(WorkflowEntryRecorder $recorder, string $tempFile, ?float $timeout = 60.0): bool
     {
-        $process = new Process([PHP_BINARY, $tempFile, '--version']);
-        $process->run();
-        if ($process->isSuccessful()) {
-            return true;
+        $process = new Process([PHP_BINARY, $tempFile, '--version'], timeout: $timeout);
+
+        try {
+            $process->run();
+            if ($process->isSuccessful()) {
+                return true;
+            }
+            $details = trim($process->getErrorOutput()) ?: trim($process->getOutput());
+        } catch (ProcessTimedOutException | \RuntimeException $e) {
+            $details = trim($e->getMessage());
         }
 
         $recorder->addErrorWithDetails(
             WorkflowEntryRecorder::VERBOSITY_NORMAL,
             MessageRef::key('update.phar_start_failed'),
-            trim($process->getErrorOutput()) ?: trim($process->getOutput()),
+            (new ErrorTextRedactor())->redact($details),
         );
 
         return false;
