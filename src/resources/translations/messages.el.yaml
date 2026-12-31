@@ -1018,3 +1018,7 @@ branches:
       closed_pull_request_unmerged: κλειστό pull request χωρίς επιβεβαίωση συγχώνευσης
       provider_unavailable: μη διαθέσιμα δεδομένα provider
       not_merged: μη συγχωνευμένος
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

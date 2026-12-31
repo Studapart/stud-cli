@@ -195,6 +195,49 @@ class UpdateHandlerManagedPharTest extends CommandTestCase
         self::assertSame('requires a newer PHP', $error->technicalDetails);
     }
 
+    #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
+    public function testPharStartTimeoutIsReportedWithoutChangingDisk(): void
+    {
+        file_put_contents($this->download, '<?php sleep(5);');
+        $recorder = new \App\Service\WorkflowOutput($this->prompt);
+        $fileSystem = $this->createStub(FileSystem::class);
+        $installer = new \App\Service\UpdateInstaller(
+            new UpdateFileService($this->translationService, $this->prompt),
+            $this->prompt,
+            $fileSystem,
+            null,
+        );
+
+        $started = $installer->pharStarts($recorder, $this->download, 0.1);
+
+        self::assertFalse($started);
+        $entries = $recorder->getEntries();
+        self::assertNotEmpty($entries);
+        $error = $entries[array_key_last($entries)];
+        self::assertSame('errorWithDetails', $error->type);
+        self::assertInstanceOf(\App\DTO\MessageRef::class, $error->message);
+        self::assertSame('update.phar_start_failed', $error->message->key);
+        self::assertNotSame('', $error->technicalDetails ?? '');
+    }
+
+    public function testInstallReleaseCleansUpTempFileWhenExceptionEscapes(): void
+    {
+        $this->mockReleaseFetch(hash_file('sha256', $this->download));
+        $fileService = $this->createStub(UpdateFileService::class);
+        $fileService->method('verifyHash')->willThrowException(new \RuntimeException('disk error'));
+        $fileService->method('getBinaryPath')->willReturn($this->activePhar);
+        $fileSystem = $this->createMock(FileSystem::class);
+        $fileSystem->expects($this->once())->method('delete')->with($this->download);
+        $handler = $this->createHandler($this->activePhar, 0, $fileService, $fileSystem);
+
+        try {
+            $handler->handle(false, true);
+            self::fail('Expected RuntimeException to be rethrown.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('disk error', $e->getMessage());
+        }
+    }
+
     private function cleanupMarker(): string
     {
         return dirname($this->activePhar, 2) . '/.cleanup-pending';
@@ -205,8 +248,12 @@ class UpdateHandlerManagedPharTest extends CommandTestCase
         return dirname($this->activePhar) . '/' . $version . '-stud.phar';
     }
 
-    protected function createHandler(string $binaryPath, int $migrationExitCode = 0): UpdateHandler
-    {
+    protected function createHandler(
+        string $binaryPath,
+        int $migrationExitCode = 0,
+        ?UpdateFileService $fileService = null,
+        ?FileSystem $fileSystem = null,
+    ): UpdateHandler {
         $download = $this->download;
 
         return new class (
@@ -216,9 +263,9 @@ class UpdateHandlerManagedPharTest extends CommandTestCase
             $binaryPath,
             $this->translationService,
             $this->createStub(ChangelogParser::class),
-            new UpdateFileService($this->translationService, $this->prompt),
+            $fileService ?? new UpdateFileService($this->translationService, $this->prompt),
             $this->prompt,
-            $this->createStub(FileSystem::class),
+            $fileSystem ?? $this->createStub(FileSystem::class),
             null,
             $this->httpClient,
             $download,

@@ -170,7 +170,11 @@ check_existing() {
     return 0
 }
 
-# Check PHP 8.5.13+ and required extensions (xml, curl, mbstring).
+# Check PHP minimum version and required extensions (xml, curl, mbstring).
+# Standalone exception: setup-stud.sh is downloaded via curl without a repo checkout,
+# so MIN_PHP_VERSION is kept in sync with composer.json (require.php) and verified by PHPUnit.
+MIN_PHP_VERSION="8.5.13"
+
 check_php() {
     local php_cmd
     php_cmd=$(command -v php 2>/dev/null || true)
@@ -184,14 +188,17 @@ check_php() {
         show_php_install
         return 1
     fi
-    local major minor patch
+    local major minor patch req_major req_minor req_patch
     major=$(echo "$version" | cut -d. -f1)
     minor=$(echo "$version" | cut -d. -f2)
     patch=$(echo "$version" | cut -d. -f3)
-    if [ "$major" -lt 8 ] \
-        || { [ "$major" -eq 8 ] && [ "$minor" -lt 5 ]; } \
-        || { [ "$major" -eq 8 ] && [ "$minor" -eq 5 ] && [ "$patch" -lt 13 ]; }; then
-        echo "PHP $version found. PHP 8.5.13 or newer is required."
+    req_major=$(echo "$MIN_PHP_VERSION" | cut -d. -f1)
+    req_minor=$(echo "$MIN_PHP_VERSION" | cut -d. -f2)
+    req_patch=$(echo "$MIN_PHP_VERSION" | cut -d. -f3)
+    if [ "$major" -lt "$req_major" ] \
+        || { [ "$major" -eq "$req_major" ] && [ "$minor" -lt "$req_minor" ]; } \
+        || { [ "$major" -eq "$req_major" ] && [ "$minor" -eq "$req_minor" ] && [ "$patch" -lt "$req_patch" ]; }; then
+        echo "PHP $version found. PHP ${MIN_PHP_VERSION} or newer is required."
         show_php_install
         return 1
     fi
@@ -207,13 +214,13 @@ check_php() {
 
 show_php_install() {
     echo ""
-    echo "Install PHP 8.5.13 or newer with extensions: xml, curl, mbstring."
+    echo "Install PHP ${MIN_PHP_VERSION} or newer with extensions: xml, curl, mbstring."
     echo "Package names do not encode that patch floor. Re-run this script after installing so the version check can accept it."
     if [ -f /etc/debian_version ] || command -v apt-get >/dev/null 2>&1; then
         echo "Debian/Ubuntu packages: https://packages.sury.org/php/"
     fi
     echo ""
-    echo "Please install PHP 8.5.13 or newer manually and re-run this script."
+    echo "Please install PHP ${MIN_PHP_VERSION} or newer manually and re-run this script."
     exit 1
 }
 

@@ -209,13 +209,13 @@ class GitBranchServiceTest extends TestCase
         $this->gitRepository->expects($this->exactly(6))
             ->method('runQuietly')
             ->willReturnCallback(function (array $command) {
-                if ($command === ['git', 'branch', '--list', 'feat/PROJ-123-*']) {
-                    return $this->createSuccessProcess("  feat/PROJ-123-title\n");
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'feat/PROJ-123-*']) {
+                    return $this->createSuccessProcess("feat/PROJ-123-title\n");
                 }
-                if ($command === ['git', 'branch', '--list', 'fix/PROJ-123-*']) {
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'fix/PROJ-123-*']) {
                     return $this->createSuccessProcess('');
                 }
-                if ($command === ['git', 'branch', '--list', 'chore/PROJ-123-*']) {
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'chore/PROJ-123-*']) {
                     return $this->createSuccessProcess('');
                 }
                 if ($command === ['git', 'ls-remote', '--heads', 'origin', 'refs/heads/feat/PROJ-123-*']) {
@@ -263,13 +263,13 @@ class GitBranchServiceTest extends TestCase
         $this->gitRepository->expects($this->exactly(6))
             ->method('runQuietly')
             ->willReturnCallback(function (array $command) {
-                if ($command === ['git', 'branch', '--list', 'feat/PROJ-123-*']) {
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'feat/PROJ-123-*']) {
                     return $this->createSuccessProcess('');
                 }
-                if ($command === ['git', 'branch', '--list', 'fix/PROJ-123-*']) {
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'fix/PROJ-123-*']) {
                     return $this->createSuccessProcess('');
                 }
-                if ($command === ['git', 'branch', '--list', 'chore/PROJ-123-*']) {
+                if ($command === ['git', 'branch', '--list', '--format=%(refname:short)', 'chore/PROJ-123-*']) {
                     return $this->createSuccessProcess('');
                 }
                 if ($command === ['git', 'ls-remote', '--heads', 'origin', 'refs/heads/feat/PROJ-123-*']) {

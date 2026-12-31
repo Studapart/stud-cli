@@ -1018,3 +1018,7 @@ branches:
       closed_pull_request_unmerged: geslote pull request nie as saamgevoeg bevestig nie
       provider_unavailable: provider-data nie beskikbaar nie
       not_merged: nie saamgevoeg nie
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

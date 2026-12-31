@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-31
+
+### Changed
+
+- **Clean, verbosity-aware CLI error messages (SCI-244):** Uncaught runtime exceptions and subprocess timeouts (including PHAR start timeouts during `stud update`) now render clean user-facing errors instead of raw stack traces, with progressive redacted diagnostics at `-v`/`-vv`/`-vvv` and structured JSON errors in `--agent` mode. Failed update checks always clean up temporary download files.
+
+- **Single source of truth for minimum PHP version (SCI-245):** `composer.json` (`require.php`) is now the single authoritative minimum PHP version. `scripts/check-php-floor.php` parses it directly, `composer dump-config` emits `php_minimum` into `src/config/app.php` (`APP_PHP_MINIMUM`), `scripts/download-portable-runtime` uses a named `RUNTIME_PHP_VERSION` pin, and `PhpFloorConsistencyTest` verifies consistency across `config.platform.php`, `setup-stud.sh`, the portable runtime pin, and canonical documentation. Internal/dev-facing only.
+
+### Fixed
+
+- **`items:start` on an already-checked-out branch (SCI-246):** Local branch discovery now uses `git branch --list --format=%(refname:short)` so active (`* `) and linked-worktree (`+ `) markers are never passed to `git switch`.
+
 ## [5.2.0] - 2026-12-30
 
 ### Breaking
