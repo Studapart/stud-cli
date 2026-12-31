@@ -1018,3 +1018,7 @@ branches:
       closed_pull_request_unmerged: pull request đã đóng nhưng chưa xác nhận merged
       provider_unavailable: dữ liệu provider không khả dụng
       not_merged: chưa merge
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

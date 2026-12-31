@@ -219,6 +219,7 @@ use function Castor\io;
 
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\Console\Event\ConsoleErrorEvent;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -1841,6 +1842,25 @@ function _pending_cleanup_listener(ConsoleCommandEvent $event): void
     foreach ($failedPaths as $path) {
         $logger->warning(Logger::VERBOSITY_NORMAL, \App\DTO\MessageRef::key('update.cleanup_failed', ['path' => $path, 'marker' => $paths->cleanupMarker()]));
     }
+}
+
+/**
+ * Renders uncaught CLI exceptions as clean, verbosity-aware user-facing errors.
+ */
+#[AsListener(event: ConsoleEvents::ERROR)]
+function _console_error_listener(ConsoleErrorEvent $event): void
+{
+    $responder = new \App\Responder\ConsoleErrorResponder(
+        new \App\Service\ErrorTextRedactor(),
+        _get_translation_service(),
+    );
+    if (! $responder->shouldHandle($event->getError(), $event->getInput())) {
+        return;
+    }
+
+    $exitCode = $responder->respond($event->getError(), $event->getInput(), $event->getOutput());
+
+    exit($exitCode);
 }
 
 /**

@@ -1018,3 +1018,7 @@ branches:
       closed_pull_request_unmerged: закрытый pull request не подтверждён как слитый
       provider_unavailable: данные провайдера недоступны
       not_merged: не слита
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

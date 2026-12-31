@@ -991,3 +991,6 @@ help:
   option_confluence_page_labels_page: "Confluence page ID"
   option_confluence_page_labels_labels: "Comma-separated label names (e.g. research,DX)"
 
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

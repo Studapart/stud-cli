@@ -1018,3 +1018,7 @@ branches:
       closed_pull_request_unmerged: pull request cerrada no confirmada como fusionada
       provider_unavailable: datos del proveedor no disponibles
       not_merged: no fusionada
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."

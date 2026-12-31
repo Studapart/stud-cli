@@ -203,3 +203,7 @@
 "update.portable_symlink_failed": "portable symlink switch failed; previous version kept"
 "update.prompt_continue_on_verification_failure": "checksum failed. continue anyway?"
 "update.warning_no_releases": "no releases found"
+
+error:
+  unexpected: "An unexpected error occurred."
+  unexpected_hint: "Re-run with -v for details or -vvv for a stack trace."
