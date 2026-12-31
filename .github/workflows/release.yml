@@ -32,7 +32,7 @@ jobs:
           php-version: '8.5'
           tools: box
 
-      - name: Require PHP 8.5.13 or newer
+      - name: Require the patched PHP line
         run: php scripts/check-php-floor.php
 
       - name: Get app name and version

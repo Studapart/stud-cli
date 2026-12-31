@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Single source of truth for minimum PHP version (SCI-245):** `composer.json` (`require.php`) is now the single authoritative minimum PHP version. `scripts/check-php-floor.php` parses it directly, `composer dump-config` emits `php_minimum` into `src/config/app.php` (`APP_PHP_MINIMUM`), `scripts/download-portable-runtime` uses a named `RUNTIME_PHP_VERSION` pin, and `PhpFloorConsistencyTest` verifies consistency across `config.platform.php`, `setup-stud.sh`, the portable runtime pin, and canonical documentation. Internal/dev-facing only.
+
 ### Fixed
 
 - **`items:start` on an already-checked-out branch (SCI-246):** Local branch discovery now uses `git branch --list --format=%(refname:short)` so active (`* `) and linked-worktree (`+ `) markers are never passed to `git switch`.
