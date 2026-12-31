@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-31
+
 ### Changed
 
 - **Clean, verbosity-aware CLI error messages (SCI-244):** Uncaught runtime exceptions and subprocess timeouts (including PHAR start timeouts during `stud update`) now render clean user-facing errors instead of raw stack traces, with progressive redacted diagnostics at `-v`/`-vv`/`-vvv` and structured JSON errors in `--agent` mode. Failed update checks always clean up temporary download files.
